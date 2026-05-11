@@ -21,6 +21,21 @@ import * as XLSX from "xlsx";
 const normalizeHeader = (value: string) =>
   value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 
+const BN_DIGITS: Record<string, string> = {
+  "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4",
+  "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9",
+};
+const parseNumber = (value: unknown): number => {
+  if (value == null || value === "") return 0;
+  if (typeof value === "number") return isNaN(value) ? 0 : value;
+  const str = String(value)
+    .replace(/[০-৯]/g, (d) => BN_DIGITS[d] ?? d)
+    .replace(/[,\s৳]/g, "")
+    .trim();
+  const n = Number(str);
+  return isNaN(n) ? 0 : n;
+};
+
 const HEADER_MAP: Record<string, string> = {
   [normalizeHeader("নাম")]: "name",
   [normalizeHeader("পিতা/স্বামীর নাম")]: "guardian_name",
@@ -88,7 +103,7 @@ const ImportHoldings = () => {
           for (const [header, value] of entries) {
             const field = HEADER_MAP[normalizeHeader(String(header))];
             if (field) {
-              result[field] = field === "tax" ? Number(value) || 0 : String(value ?? "").trim();
+              result[field] = field === "tax" ? parseNumber(value) : String(value ?? "").trim();
             }
           }
 
@@ -96,7 +111,7 @@ const ImportHoldings = () => {
           POSITIONAL_FIELDS.forEach((field, index) => {
             const current = result[field];
             if ((current === undefined || current === "") && index < values.length && values[index] != null) {
-              result[field] = field === "tax" ? Number(values[index]) || 0 : String(values[index]).trim();
+              result[field] = field === "tax" ? parseNumber(values[index]) : String(values[index]).trim();
             }
           });
 
@@ -106,7 +121,7 @@ const ImportHoldings = () => {
             holding_no: String(result.holding_no ?? ""),
             ward_no: String(result.ward_no ?? ""),
             village: String(result.village ?? ""),
-            tax: Number(result.tax ?? 0),
+            tax: parseNumber(result.tax),
           };
         });
 
@@ -136,7 +151,7 @@ const ImportHoldings = () => {
           holding_no: String(row.holding_no ?? ""),
           ward_no: String(row.ward_no ?? ""),
           village: String(row.village ?? ""),
-          tax: Number(row.tax ?? 0),
+          tax: parseNumber(row.tax),
         }));
         const valid = mapped.filter((r) => r.name && r.holding_no);
         if (!valid.length) {
