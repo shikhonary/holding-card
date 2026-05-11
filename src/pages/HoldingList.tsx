@@ -1,476 +1,350 @@
-import { useState, useMemo } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Link, useNavigate } from "react-router-dom";
-import {
-  Plus, Loader2, FileUp, Search, MoreHorizontal, Eye, Pencil, Trash2, CreditCard,
-  LayoutDashboard, MapPin, Banknote, Users, ChevronLeft, ChevronRight, SlidersHorizontal, Download,
-} from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import type { Tables } from "@/integrations/supabase/types";
-import { useDownloadAllCards } from "@/hooks/useDownloadAllCards";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { Upload, Loader2, FileSpreadsheet, CheckCircle2, X, FileUp, FileJson } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import * as XLSX from "xlsx";
 
-type HoldingCard = Tables<"holding_cards">;
+const normalizeHeader = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 
-const HoldingList = () => {
+const parseTax = (val: unknown) => {
+  if (typeof val === "number") return val;
+  if (!val) return 0;
+  const str = String(val).replace(/[০-৯]/g, (d) => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)]);
+  const match = str.replace(/,/g, "").match(/\d+(\.\d+)?/);
+  return match ? Number(match[0]) : 0;
+};
+
+const HEADER_MAP: Record<string, string> = {
+  [normalizeHeader("নাম")]: "name",
+  [normalizeHeader("পিতা/স্বামীর নাম")]: "guardian_name",
+  [normalizeHeader("অভিভাবক")]: "guardian_name",
+  [normalizeHeader("হোল্ডিং নং")]: "holding_no",
+  [normalizeHeader("হোল্ডিং")]: "holding_no",
+  [normalizeHeader("ওয়ার্ড নং")]: "ward_no",
+  [normalizeHeader("ওয়ার্ড নং")]: "ward_no",
+  [normalizeHeader("ওয়ার্ড")]: "ward_no",
+  [normalizeHeader("ওয়ার্ড")]: "ward_no",
+  [normalizeHeader("গ্রামের নাম")]: "village",
+  [normalizeHeader("গ্রাম")]: "village",
+  [normalizeHeader("ধার্যকৃত বাৎসরিক কর")]: "tax",
+  [normalizeHeader("কর")]: "tax",
+  [normalizeHeader("bvg")]: "name",
+  [normalizeHeader("wcZv/¯^vgxi bvg")]: "guardian_name",
+  [normalizeHeader("†nvwìs bs")]: "holding_no",
+  [normalizeHeader("IqvW© bs")]: "ward_no",
+  [normalizeHeader("MÖv‡gi bvg")]: "village",
+  [normalizeHeader("avh©K…Z evrmwiK Ki")]: "tax",
+  [normalizeHeader("name")]: "name",
+  [normalizeHeader("guardian name")]: "guardian_name",
+  [normalizeHeader("holding no")]: "holding_no",
+  [normalizeHeader("ward no")]: "ward_no",
+  [normalizeHeader("village")]: "village",
+  [normalizeHeader("tax")]: "tax",
+};
+
+const POSITIONAL_FIELDS = ["name", "guardian_name", "holding_no", "ward_no", "village", "tax"];
+
+interface HoldingRow {
+  name: string;
+  guardian_name: string;
+  holding_no: string;
+  ward_no: string;
+  village: string;
+  tax: number;
+}
+
+const ImportHoldings = () => {
+  const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [wardFilter, setWardFilter] = useState("all");
-  const [villageFilter, setVillageFilter] = useState("");
-  const [holdingFilter, setHoldingFilter] = useState("all");
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [deleteItem, setDeleteItem] = useState<HoldingCard | null>(null);
-  const { downloadAll, downloading: downloadingAll, progress: downloadProgress } = useDownloadAllCards();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const jsonFileRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const [preview, setPreview] = useState<HoldingRow[]>([]);
 
-  const { data: holdings, isLoading } = useQuery({
-    queryKey: ["holdings"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("holding_cards")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
+  const parseFile = (file: File) => {
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: "array" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const jsonData = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
 
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("holding_cards").delete().eq("id", id);
+        const mapped: HoldingRow[] = jsonData.map((row) => {
+          const result: Record<string, unknown> = {};
+          const entries = Object.entries(row);
+
+          for (const [header, value] of entries) {
+            const field = HEADER_MAP[normalizeHeader(String(header))];
+            if (field) {
+              result[field] = field === "tax" ? parseTax(value) : String(value ?? "").trim();
+            }
+          }
+
+          const values = entries.map(([, value]) => value);
+          POSITIONAL_FIELDS.forEach((field, index) => {
+            const current = result[field];
+            if ((current === undefined || current === "") && index < values.length && values[index] != null) {
+              result[field] = field === "tax" ? parseTax(values[index]) : String(values[index]).trim();
+            }
+          });
+
+          return {
+            name: String(result.name ?? ""),
+            guardian_name: String(result.guardian_name ?? ""),
+            holding_no: String(result.holding_no ?? ""),
+            ward_no: String(result.ward_no ?? ""),
+            village: String(result.village ?? ""),
+            tax: Number(result.tax ?? 0),
+          };
+        });
+
+        const valid = mapped.filter((r) => r.name && r.holding_no);
+        if (!valid.length) {
+          toast({
+            title: "ত্রুটি",
+            description: "সঠিক সারি পাওয়া যায়নি। কলাম হেডার চেক করুন।",
+            variant: "destructive",
+          });
+          return;
+        }
+        setPreview(valid);
+      } catch {
+        toast({ title: "ত্রুটি", description: "ফাইল পার্স করতে সমস্যা হয়েছে।", variant: "destructive" });
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const parseJsonFile = (file: File) => {
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const jsonData = JSON.parse(e.target?.result as string);
+        const arr = Array.isArray(jsonData) ? jsonData : [jsonData];
+        const mapped: HoldingRow[] = arr.map((row: Record<string, unknown>) => {
+          const result: Record<string, unknown> = {};
+          for (const [header, value] of Object.entries(row)) {
+            const field = HEADER_MAP[normalizeHeader(String(header))];
+            if (field) {
+              result[field] = field === "tax" ? parseTax(value) : String(value ?? "").trim();
+            }
+          }
+          return {
+            name: String(result.name ?? row.name ?? ""),
+            guardian_name: String(result.guardian_name ?? row.guardian_name ?? ""),
+            holding_no: String(result.holding_no ?? row.holding_no ?? ""),
+            ward_no: String(result.ward_no ?? row.ward_no ?? ""),
+            village: String(result.village ?? row.village ?? ""),
+            tax: parseTax(result.tax ?? row.tax ?? 0),
+          };
+        });
+        const valid = mapped.filter((r) => r.name && r.holding_no);
+        if (!valid.length) {
+          toast({
+            title: "ত্রুটি",
+            description: "সঠিক ডেটা পাওয়া যায়নি। JSON ফরম্যাট চেক করুন।",
+            variant: "destructive",
+          });
+          return;
+        }
+        setPreview(valid);
+      } catch {
+        toast({ title: "ত্রুটি", description: "JSON ফাইল পার্স করতে সমস্যা হয়েছে।", variant: "destructive" });
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleImport = async () => {
+    if (!user || !preview.length) return;
+    setImporting(true);
+    try {
+      const rows = preview.map((r) => ({ ...r, user_id: user.id }));
+      const { error } = await supabase.from("holding_cards").insert(rows);
       if (error) throw error;
-    },
-    onSuccess: () => {
+      toast({ title: "সফল!", description: `${rows.length}টি হোল্ডিং কার্ড সফলভাবে ইম্পোর্ট হয়েছে।` });
       queryClient.invalidateQueries({ queryKey: ["holdings"] });
-      toast({ title: "Deleted", description: "Holding card removed." });
-      setDeleteItem(null);
-    },
-    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
-  });
+      queryClient.invalidateQueries({ queryKey: ["holdings-count"] });
+      queryClient.invalidateQueries({ queryKey: ["holdings-tax"] });
+      navigate("/holdings");
+    } catch (error: unknown) {
+      toast({
+        title: "ত্রুটি",
+        description: error instanceof Error ? error.message : "ইম্পোর্ট ব্যর্থ হয়েছে",
+        variant: "destructive",
+      });
+    } finally {
+      setImporting(false);
+    }
+  };
 
-
-  const activeFilterCount = [search, villageFilter, wardFilter !== "all" ? wardFilter : "", holdingFilter !== "all" ? holdingFilter : ""].filter(Boolean).length;
-  const clearFilters = () => { setSearch(""); setVillageFilter(""); setWardFilter("all"); setHoldingFilter("all"); setPage(1); };
-
-  const filtered = useMemo(() => {
-    if (!holdings) return [];
-    return holdings.filter((h) => {
-      const matchSearch = !search || [h.name, h.guardian_name, h.holding_no, h.village]
-        .some((v) => v?.toLowerCase().includes(search.toLowerCase()));
-      const matchWard = wardFilter === "all" || h.ward_no === wardFilter;
-      const matchVillage = !villageFilter || h.village?.toLowerCase().includes(villageFilter.toLowerCase());
-      const matchHolding = holdingFilter === "all" || h.holding_no === holdingFilter;
-      return matchSearch && matchWard && matchVillage && matchHolding;
-    });
-  }, [holdings, search, wardFilter, villageFilter, holdingFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
-  const safeePage = Math.min(page, totalPages);
-  const paginated = useMemo(() => filtered.slice((safeePage - 1) * perPage, safeePage * perPage), [filtered, safeePage]);
-
-  const totalTax = useMemo(() => filtered.reduce((s, h) => s + Number(h.tax), 0), [filtered]);
-  const uniqueVillages = useMemo(() => new Set(filtered.map((h) => h.village)).size, [filtered]);
-  const uniqueWards = useMemo(() => new Set(filtered.map((h) => h.ward_no)).size, [filtered]);
-
-
-  const stats = [
-    { label: "মোট হোল্ডিং", value: filtered.length, icon: LayoutDashboard, color: "text-primary" },
-    { label: "ওয়ার্ড", value: uniqueWards, icon: MapPin, color: "text-blue-600" },
-    { label: "গ্রাম", value: uniqueVillages, icon: Users, color: "text-emerald-600" },
-    { label: "মোট কর", value: `৳${totalTax.toLocaleString()}`, icon: Banknote, color: "text-amber-600" },
-  ];
+  const clearPreview = () => {
+    setPreview([]);
+    setFileName("");
+    if (fileRef.current) fileRef.current.value = "";
+    if (jsonFileRef.current) jsonFileRef.current.value = "";
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">হোল্ডিং তালিকা</h2>
-          <p className="text-muted-foreground">সকল হোল্ডিং কার্ড পরিচালনা করুন।</p>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => downloadAll(paginated)}
-            disabled={downloadingAll || !filtered.length}
-          >
-            {downloadingAll ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {downloadProgress.current}/{downloadProgress.total}
-              </>
-            ) : (
-              <>
-                <Download className="mr-2 h-4 w-4" /> সব ডাউনলোড
-              </>
-            )}
-          </Button>
-          <Button variant="outline" asChild>
-            <Link to="/holdings/import"><FileUp className="mr-2 h-4 w-4" /> ইম্পোর্ট</Link>
-          </Button>
-          <Button asChild>
-            <Link to="/holdings/add"><Plus className="mr-2 h-4 w-4" /> নতুন যোগ</Link>
-          </Button>
-        </div>
+    <div className="max-w-5xl space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">হোল্ডিং ইম্পোর্ট</h2>
+        <p className="text-muted-foreground">এক্সেল, CSV অথবা JSON ফাইল আপলোড করে বাল্ক ইম্পোর্ট করুন।</p>
       </div>
 
-      {/* Stats */}
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        {stats.map((s) => (
-          <Card key={s.label}>
-            <CardHeader className="flex flex-row items-center justify-between pb-1 pt-4 px-4">
-              <CardTitle className="text-xs font-medium text-muted-foreground">{s.label}</CardTitle>
-              <s.icon className={`h-4 w-4 ${s.color}`} />
-            </CardHeader>
-            <CardContent className="px-4 pb-4">
-              <div className="text-xl font-bold">{s.value}</div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Filters - Desktop & Tablet */}
-      <Card className="border-dashed hidden sm:block">
-        <CardContent className="p-4">
-          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="নাম, অভিভাবক খুঁজুন..." className="pl-9 bg-background" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-            </div>
-            <div className="relative">
-              <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="গ্রাম খুঁজুন..." className="pl-9 bg-background" value={villageFilter} onChange={(e) => { setVillageFilter(e.target.value); setPage(1); }} />
-            </div>
-             <Select value={wardFilter} onValueChange={(v) => { setWardFilter(v); setPage(1); }}>
-              <SelectTrigger className="bg-background"><SelectValue placeholder="ওয়ার্ড" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">সকল ওয়ার্ড</SelectItem>
-                {Array.from({ length: 9 }, (_, i) => String(i + 1)).map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={holdingFilter} onValueChange={(v) => { setHoldingFilter(v); setPage(1); }}>
-              <SelectTrigger className="bg-background"><SelectValue placeholder="হোল্ডিং" /></SelectTrigger>
-              <SelectContent className="max-h-60">
-                <SelectItem value="all">সকল হোল্ডিং</SelectItem>
-                {Array.from({ length: 200 }, (_, i) => String(i + 1)).map((h) => <SelectItem key={h} value={h}>{h}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          {activeFilterCount > 0 && (
-            <div className="mt-3 flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-muted-foreground">সক্রিয়:</span>
-              {search && <Badge variant="secondary" className="gap-1 text-xs cursor-pointer" onClick={() => { setSearch(""); setPage(1); }}>অনুসন্ধান: {search} <span className="ml-0.5 opacity-60">&times;</span></Badge>}
-              {villageFilter && <Badge variant="secondary" className="gap-1 text-xs cursor-pointer" onClick={() => { setVillageFilter(""); setPage(1); }}>গ্রাম: {villageFilter} <span className="ml-0.5 opacity-60">&times;</span></Badge>}
-              {wardFilter !== "all" && <Badge variant="secondary" className="gap-1 text-xs cursor-pointer" onClick={() => { setWardFilter("all"); setPage(1); }}>ওয়ার্ড: {wardFilter} <span className="ml-0.5 opacity-60">&times;</span></Badge>}
-              {holdingFilter !== "all" && <Badge variant="secondary" className="gap-1 text-xs cursor-pointer" onClick={() => { setHoldingFilter("all"); setPage(1); }}>হোল্ডিং: {holdingFilter} <span className="ml-0.5 opacity-60">&times;</span></Badge>}
-              <Button variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground" onClick={clearFilters}>সব মুছুন</Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Filters - Mobile */}
-      {/* Filters - Mobile */}
-      <Card className="border-dashed sm:hidden">
-        <CardContent className="p-3">
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="খুঁজুন..." className="pl-9 bg-background" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-            </div>
-            <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="shrink-0 relative">
-                  <SlidersHorizontal className="h-4 w-4" />
-                  {activeFilterCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="bottom" className="rounded-t-2xl">
-                <SheetHeader>
-                  <SheetTitle>ফিল্টার</SheetTitle>
-                </SheetHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="space-y-1.5">
-                     <Label className="text-xs text-muted-foreground">গ্রাম</Label>
-                    <div className="relative">
-                      <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input placeholder="গ্রাম খুঁজুন..." className="pl-9" value={villageFilter} onChange={(e) => { setVillageFilter(e.target.value); setPage(1); }} />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">ওয়ার্ড</Label>
-                      <Select value={wardFilter} onValueChange={(v) => { setWardFilter(v); setPage(1); }}>
-                        <SelectTrigger><SelectValue placeholder="ওয়ার্ড" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">সকল ওয়ার্ড</SelectItem>
-                          {Array.from({ length: 9 }, (_, i) => String(i + 1)).map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">হোল্ডিং</Label>
-                      <Select value={holdingFilter} onValueChange={(v) => { setHoldingFilter(v); setPage(1); }}>
-                        <SelectTrigger><SelectValue placeholder="হোল্ডিং" /></SelectTrigger>
-                        <SelectContent className="max-h-60">
-                          <SelectItem value="all">সকল হোল্ডিং</SelectItem>
-                          {Array.from({ length: 200 }, (_, i) => String(i + 1)).map((h) => <SelectItem key={h} value={h}>{h}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 pt-2">
-                    <Button variant="outline" className="flex-1" onClick={clearFilters}>সব মুছুন</Button>
-                    <Button className="flex-1" onClick={() => setFilterOpen(false)}>প্রয়োগ করুন</Button>
-                  </div>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
-          {activeFilterCount > 0 && (
-            <div className="mt-2 flex items-center gap-2 flex-wrap">
-              {search && <Badge variant="secondary" className="gap-1 text-xs cursor-pointer" onClick={() => { setSearch(""); setPage(1); }}>অনুসন্ধান: {search} <span className="ml-0.5 opacity-60">&times;</span></Badge>}
-              {villageFilter && <Badge variant="secondary" className="gap-1 text-xs cursor-pointer" onClick={() => { setVillageFilter(""); setPage(1); }}>গ্রাম: {villageFilter} <span className="ml-0.5 opacity-60">&times;</span></Badge>}
-              {wardFilter !== "all" && <Badge variant="secondary" className="gap-1 text-xs cursor-pointer" onClick={() => { setWardFilter("all"); setPage(1); }}>ওয়ার্ড: {wardFilter} <span className="ml-0.5 opacity-60">&times;</span></Badge>}
-              {holdingFilter !== "all" && <Badge variant="secondary" className="gap-1 text-xs cursor-pointer" onClick={() => { setHoldingFilter("all"); setPage(1); }}>হোল্ডিং: {holdingFilter} <span className="ml-0.5 opacity-60">&times;</span></Badge>}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Content */}
-      {isLoading ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </div>
-      ) : !filtered.length ? (
-        <div className="py-16 text-center text-muted-foreground">
-         {holdings?.length ? "ফিল্টারের সাথে কোনো ফলাফল মেলেনি।" : "এখনো কোনো হোল্ডিং কার্ড নেই। প্রথমটি যোগ করুন!"}
-        </div>
-      ) : (
-        <>
-          {/* Mobile Card View */}
-          <div className="grid gap-3 grid-cols-1 md:hidden">
-            {paginated.map((h, i) => (
-              <Card key={h.id} className="overflow-hidden">
-                <div className="flex items-start justify-between p-4 pb-2">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold">
-                      {(safeePage - 1) * perPage + i + 1}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-foreground leading-tight">{h.name}</p>
-                      <p className="text-xs text-muted-foreground">পিতা: {h.guardian_name}</p>
-                    </div>
-                  </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                       <DropdownMenuItem onClick={() => navigate(`/holdings/${h.id}`)}>
-                        <Eye className="mr-2 h-4 w-4" /> দেখুন
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => navigate(`/holdings/card/${h.id}`)}>
-                        <CreditCard className="mr-2 h-4 w-4" /> কার্ড দেখুন
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => navigate(`/holdings/edit/${h.id}`)}>
-                        <Pencil className="mr-2 h-4 w-4" /> সম্পাদনা
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteItem(h)}>
-                        <Trash2 className="mr-2 h-4 w-4" /> মুছুন
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-                <div className="grid grid-cols-3 gap-2 px-4 pb-3">
-                   <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-center">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">হোল্ডিং</p>
-                    <p className="text-sm font-semibold text-foreground">{h.holding_no}</p>
-                  </div>
-                  <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-center">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">ওয়ার্ড</p>
-                    <p className="text-sm font-semibold text-foreground">{h.ward_no}</p>
-                  </div>
-                  <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-center">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">কর</p>
-                    <p className="text-sm font-semibold text-primary">৳{Number(h.tax).toLocaleString()}</p>
-                  </div>
-                </div>
-                <div className="border-t px-4 py-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <MapPin className="h-3 w-3" />
-                  {h.village}
-                </div>
-              </Card>
-            ))}
-          </div>
-
-          {/* Desktop Table View */}
-          <Card className="hidden md:block">
+      {/* Upload area */}
+      {preview.length === 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card>
             <CardContent className="p-0">
-              <div className="overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/40">
-                      <TableHead className="w-10 text-center">#</TableHead>
-                      <TableHead>নাম</TableHead>
-                      <TableHead>অভিভাবক</TableHead>
-                      <TableHead>হোল্ডিং</TableHead>
-                      <TableHead>ওয়ার্ড</TableHead>
-                      <TableHead>গ্রাম</TableHead>
-                      <TableHead className="text-right">কর (৳)</TableHead>
-                      <TableHead className="w-12 text-center">অ্যাকশন</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginated.map((h, i) => (
-                      <TableRow key={h.id}>
-                        <TableCell className="text-center text-xs text-muted-foreground font-mono">{(safeePage - 1) * perPage + i + 1}</TableCell>
-                        <TableCell className="font-medium">{h.name}</TableCell>
-                        <TableCell>{h.guardian_name}</TableCell>
-                        <TableCell><Badge variant="outline">{h.holding_no}</Badge></TableCell>
-                        <TableCell><Badge variant="secondary">{h.ward_no}</Badge></TableCell>
-                        <TableCell>{h.village}</TableCell>
-                        <TableCell className="text-right font-mono">{Number(h.tax).toLocaleString()}</TableCell>
-                        <TableCell className="text-center">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => navigate(`/holdings/${h.id}`)}>
-                                <Eye className="mr-2 h-4 w-4" /> দেখুন
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => navigate(`/holdings/card/${h.id}`)}>
-                                <CreditCard className="mr-2 h-4 w-4" /> কার্ড দেখুন
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => navigate(`/holdings/edit/${h.id}`)}>
-                                <Pencil className="mr-2 h-4 w-4" /> সম্পাদনা
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteItem(h)}>
-                                <Trash2 className="mr-2 h-4 w-4" /> মুছুন
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="flex w-full flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-border p-10 text-center transition-colors hover:border-primary hover:bg-accent/30"
+              >
+                <div className="rounded-full bg-accent p-4">
+                  <FileUp className="h-8 w-8 text-primary" />
+                </div>
+                <div>
+                  <p className="text-lg font-medium text-foreground">এক্সেল / CSV</p>
+                  <p className="mt-1 text-sm text-muted-foreground">.xlsx, .xls, .csv</p>
+                </div>
+              </button>
             </CardContent>
           </Card>
-
-          {/* Pagination */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <p className="text-sm text-muted-foreground">
-                দেখাচ্ছে {(safeePage - 1) * perPage + 1}–{Math.min(safeePage * perPage, filtered.length)} / {filtered.length}
-              </p>
-              <Select value={String(perPage)} onValueChange={(v) => { setPerPage(Number(v)); setPage(1); }}>
-                <SelectTrigger className="h-8 w-[70px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[10, 20, 50, 100].map((n) => (
-                    <SelectItem key={n} value={String(n)}>{n}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <span className="text-sm text-muted-foreground">প্রতি পৃষ্ঠায়</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="icon" className="h-8 w-8" disabled={safeePage <= 1} onClick={() => setPage(safeePage - 1)}>
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === totalPages || Math.abs(p - safeePage) <= 1)
-                .reduce<(number | "ellipsis")[]>((acc, p, idx, arr) => {
-                  if (idx > 0 && p - (arr[idx - 1] as number) > 1) acc.push("ellipsis");
-                  acc.push(p);
-                  return acc;
-                }, [])
-                .map((p, idx) =>
-                  p === "ellipsis" ? (
-                    <span key={`e${idx}`} className="px-1 text-muted-foreground">…</span>
-                  ) : (
-                    <Button key={p} variant={p === safeePage ? "default" : "outline"} size="icon" className="h-8 w-8 text-xs" onClick={() => setPage(p)}>
-                      {p}
-                    </Button>
-                  )
-                )}
-              <Button variant="outline" size="icon" className="h-8 w-8" disabled={safeePage >= totalPages} onClick={() => setPage(safeePage + 1)}>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </>
+          <Card>
+            <CardContent className="p-0">
+              <button
+                type="button"
+                onClick={() => jsonFileRef.current?.click()}
+                className="flex w-full flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-border p-10 text-center transition-colors hover:border-primary hover:bg-accent/30"
+              >
+                <div className="rounded-full bg-accent p-4">
+                  <FileJson className="h-8 w-8 text-primary" />
+                </div>
+                <div>
+                  <p className="text-lg font-medium text-foreground">JSON</p>
+                  <p className="mt-1 text-sm text-muted-foreground">.json ফরম্যাট</p>
+                </div>
+              </button>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader className="text-center sm:text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
-              <Trash2 className="h-6 w-6 text-destructive" />
-            </div>
-            <DialogTitle className="text-lg">হোল্ডিং কার্ড মুছুন</DialogTitle>
-            <DialogDescription className="pt-1">
-              আপনি কি নিশ্চিত যে <span className="font-semibold text-foreground">{deleteItem?.name}</span>
-              {deleteItem?.holding_no && (
-                <> (হোল্ডিং #{deleteItem.holding_no})</>
-              )} এর হোল্ডিং কার্ড মুছতে চান? এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setDeleteItem(null)}>
-              বাতিল
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              মুছুন
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".xlsx,.xls,.csv"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) parseFile(file);
+        }}
+      />
+      <input
+        ref={jsonFileRef}
+        type="file"
+        accept=".json"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) parseJsonFile(file);
+        }}
+      />
 
+      {/* Preview */}
+      {preview.length > 0 && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="rounded-full bg-accent p-2">
+                  <FileSpreadsheet className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg">{fileName}</CardTitle>
+                  <CardDescription className="flex items-center gap-2 mt-1">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                    {preview.length}টি সারি ইম্পোর্টের জন্য প্রস্তুত
+                  </CardDescription>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="icon" onClick={clearPreview}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="max-h-[400px] overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50">
+                    <TableHead className="w-12 text-center">#</TableHead>
+                    <TableHead>নাম</TableHead>
+                    <TableHead>অভিভাবক</TableHead>
+                    <TableHead>হোল্ডিং নং</TableHead>
+                    <TableHead>ওয়ার্ড নং</TableHead>
+                    <TableHead>গ্রাম</TableHead>
+                    <TableHead className="text-right">কর (৳)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {preview.map((r, i) => (
+                    <TableRow key={i} className="group">
+                      <TableCell className="text-center text-muted-foreground font-mono text-xs">{i + 1}</TableCell>
+                      <TableCell className="font-medium">{r.name}</TableCell>
+                      <TableCell>{r.guardian_name}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{r.holding_no}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">{r.ward_no || "—"}</Badge>
+                      </TableCell>
+                      <TableCell>{r.village}</TableCell>
+                      <TableCell className="text-right font-mono">{r.tax.toLocaleString()}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="flex items-center justify-between border-t px-6 py-4">
+              <p className="text-sm text-muted-foreground">
+                মোট কর:{" "}
+                <span className="font-semibold text-foreground">
+                  ৳{preview.reduce((s, r) => s + r.tax, 0).toLocaleString()}
+                </span>
+              </p>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={clearPreview}>
+                  বাতিল
+                </Button>
+                <Button onClick={handleImport} disabled={importing}>
+                  {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                  {preview.length}টি হোল্ডিং ইম্পোর্ট
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };
 
-export default HoldingList;
-
+export default ImportHoldings;
