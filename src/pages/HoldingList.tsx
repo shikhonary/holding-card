@@ -495,6 +495,42 @@ const HoldingList = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Delete All Confirmation Dialog */}
+      <Dialog open={deleteAllOpen} onOpenChange={(o) => { setDeleteAllOpen(o); if (!o) setDeleteAllConfirm(""); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="text-center sm:text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+              <AlertTriangle className="h-6 w-6 text-destructive" />
+            </div>
+            <DialogTitle className="text-lg">সকল হোল্ডিং মুছুন</DialogTitle>
+            <DialogDescription className="pt-1">
+              আপনি কি নিশ্চিত যে <span className="font-semibold text-destructive">{holdings?.length || 0}টি</span> হোল্ডিং কার্ড মুছতে চান? এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।
+              <br /><br />
+              নিশ্চিত করতে নিচে <span className="font-mono font-semibold text-foreground">DELETE</span> টাইপ করুন।
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={deleteAllConfirm}
+            onChange={(e) => setDeleteAllConfirm(e.target.value)}
+            placeholder="DELETE"
+            autoFocus
+          />
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => { setDeleteAllOpen(false); setDeleteAllConfirm(""); }}>
+              বাতিল
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => deleteAllMutation.mutate()}
+              disabled={deleteAllMutation.isPending || deleteAllConfirm !== "DELETE"}
+            >
+              {deleteAllMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              সব মুছুন
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 };
