@@ -103,7 +103,7 @@ const ImportHoldings = () => {
           for (const [header, value] of entries) {
             const field = HEADER_MAP[normalizeHeader(String(header))];
             if (field) {
-              result[field] = field === "tax" ? Number(value) || 0 : String(value ?? "").trim();
+              result[field] = field === "tax" ? parseNumber(value) : String(value ?? "").trim();
             }
           }
 
@@ -111,7 +111,7 @@ const ImportHoldings = () => {
           POSITIONAL_FIELDS.forEach((field, index) => {
             const current = result[field];
             if ((current === undefined || current === "") && index < values.length && values[index] != null) {
-              result[field] = field === "tax" ? Number(values[index]) || 0 : String(values[index]).trim();
+              result[field] = field === "tax" ? parseNumber(values[index]) : String(values[index]).trim();
             }
           });
 
@@ -121,7 +121,7 @@ const ImportHoldings = () => {
             holding_no: String(result.holding_no ?? ""),
             ward_no: String(result.ward_no ?? ""),
             village: String(result.village ?? ""),
-            tax: Number(result.tax ?? 0),
+            tax: parseNumber(result.tax),
           };
         });
 
@@ -151,7 +151,7 @@ const ImportHoldings = () => {
           holding_no: String(row.holding_no ?? ""),
           ward_no: String(row.ward_no ?? ""),
           village: String(row.village ?? ""),
-          tax: Number(row.tax ?? 0),
+          tax: parseNumber(row.tax),
         }));
         const valid = mapped.filter((r) => r.name && r.holding_no);
         if (!valid.length) {
