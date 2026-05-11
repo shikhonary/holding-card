@@ -21,6 +21,21 @@ import * as XLSX from "xlsx";
 const normalizeHeader = (value: string) =>
   value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 
+const BN_DIGITS: Record<string, string> = {
+  "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4",
+  "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9",
+};
+const parseNumber = (value: unknown): number => {
+  if (value == null || value === "") return 0;
+  if (typeof value === "number") return isNaN(value) ? 0 : value;
+  const str = String(value)
+    .replace(/[০-৯]/g, (d) => BN_DIGITS[d] ?? d)
+    .replace(/[,\s৳]/g, "")
+    .trim();
+  const n = Number(str);
+  return isNaN(n) ? 0 : n;
+};
+
 const HEADER_MAP: Record<string, string> = {
   [normalizeHeader("নাম")]: "name",
   [normalizeHeader("পিতা/স্বামীর নাম")]: "guardian_name",
