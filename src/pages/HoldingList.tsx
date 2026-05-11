@@ -145,6 +145,15 @@ const HoldingList = () => {
               </>
             )}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
+            onClick={() => setDeleteAllOpen(true)}
+            disabled={!holdings?.length}
+          >
+            <Trash2 className="mr-2 h-4 w-4" /> সব মুছুন
+          </Button>
           <Button variant="outline" asChild>
             <Link to="/holdings/import"><FileUp className="mr-2 h-4 w-4" /> ইম্পোর্ট</Link>
           </Button>
