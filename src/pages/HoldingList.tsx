@@ -22,7 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Plus, Loader2, FileUp, Search, MoreHorizontal, Eye, Pencil, Trash2, CreditCard,
-  LayoutDashboard, MapPin, Banknote, Users, ChevronLeft, ChevronRight, SlidersHorizontal, Download,
+  LayoutDashboard, MapPin, Banknote, Users, ChevronLeft, ChevronRight, SlidersHorizontal, Download, AlertTriangle,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { Tables } from "@/integrations/supabase/types";
@@ -42,6 +42,8 @@ const HoldingList = () => {
   const [perPage, setPerPage] = useState(10);
   const [filterOpen, setFilterOpen] = useState(false);
   const [deleteItem, setDeleteItem] = useState<HoldingCard | null>(null);
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
+  const [deleteAllConfirm, setDeleteAllConfirm] = useState("");
   const { downloadAll, downloading: downloadingAll, progress: downloadProgress } = useDownloadAllCards();
 
   const { data: holdings, isLoading } = useQuery({
@@ -65,6 +67,22 @@ const HoldingList = () => {
       queryClient.invalidateQueries({ queryKey: ["holdings"] });
       toast({ title: "Deleted", description: "Holding card removed." });
       setDeleteItem(null);
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const deleteAllMutation = useMutation({
+    mutationFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      const { error } = await supabase.from("holding_cards").delete().eq("user_id", user.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["holdings"] });
+      toast({ title: "সব মুছে ফেলা হয়েছে", description: "সকল হোল্ডিং কার্ড মুছে ফেলা হয়েছে।" });
+      setDeleteAllOpen(false);
+      setDeleteAllConfirm("");
     },
     onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
@@ -126,6 +144,15 @@ const HoldingList = () => {
                 <Download className="mr-2 h-4 w-4" /> সব ডাউনলোড
               </>
             )}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
+            onClick={() => setDeleteAllOpen(true)}
+            disabled={!holdings?.length}
+          >
+            <Trash2 className="mr-2 h-4 w-4" /> সব মুছুন
           </Button>
           <Button variant="outline" asChild>
             <Link to="/holdings/import"><FileUp className="mr-2 h-4 w-4" /> ইম্পোর্ট</Link>
@@ -463,6 +490,42 @@ const HoldingList = () => {
             >
               {deleteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               মুছুন
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete All Confirmation Dialog */}
+      <Dialog open={deleteAllOpen} onOpenChange={(o) => { setDeleteAllOpen(o); if (!o) setDeleteAllConfirm(""); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="text-center sm:text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+              <AlertTriangle className="h-6 w-6 text-destructive" />
+            </div>
+            <DialogTitle className="text-lg">সকল হোল্ডিং মুছুন</DialogTitle>
+            <DialogDescription className="pt-1">
+              আপনি কি নিশ্চিত যে <span className="font-semibold text-destructive">{holdings?.length || 0}টি</span> হোল্ডিং কার্ড মুছতে চান? এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।
+              <br /><br />
+              নিশ্চিত করতে নিচে <span className="font-mono font-semibold text-foreground">DELETE</span> টাইপ করুন।
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={deleteAllConfirm}
+            onChange={(e) => setDeleteAllConfirm(e.target.value)}
+            placeholder="DELETE"
+            autoFocus
+          />
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => { setDeleteAllOpen(false); setDeleteAllConfirm(""); }}>
+              বাতিল
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => deleteAllMutation.mutate()}
+              disabled={deleteAllMutation.isPending || deleteAllConfirm !== "DELETE"}
+            >
+              {deleteAllMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              সব মুছুন
             </Button>
           </DialogFooter>
         </DialogContent>
