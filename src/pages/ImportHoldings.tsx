@@ -1,6 +1,5 @@
 import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -76,7 +75,6 @@ interface HoldingRow {
 }
 
 const ImportHoldings = () => {
-  const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -167,10 +165,10 @@ const ImportHoldings = () => {
   };
 
   const handleImport = async () => {
-    if (!user || !preview.length) return;
+    if (!preview.length) return;
     setImporting(true);
     try {
-      const rows = preview.map((r) => ({ ...r, user_id: user.id }));
+      const rows = preview.map((r) => ({ ...r }));
       const { error } = await supabase.from("holding_cards").insert(rows);
       if (error) throw error;
       toast({ title: "সফল!", description: `${rows.length}টি হোল্ডিং কার্ড সফলভাবে ইম্পোর্ট হয়েছে।` });

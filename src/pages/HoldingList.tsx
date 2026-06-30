@@ -72,10 +72,9 @@ const HoldingList = () => {
   });
 
   const deleteAllMutation = useMutation({
-    mutationFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-      const { error } = await supabase.from("holding_cards").delete().eq("user_id", user.id);
+    mutationFn: async (ids: string[]) => {
+      if (ids.length === 0) return;
+      const { error } = await supabase.from("holding_cards").delete().in("id", ids);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -521,7 +520,7 @@ const HoldingList = () => {
             </Button>
             <Button
               variant="destructive"
-              onClick={() => deleteAllMutation.mutate()}
+              onClick={() => deleteAllMutation.mutate(holdings?.map((h) => h.id) || [])}
               disabled={deleteAllMutation.isPending || deleteAllConfirm !== "DELETE"}
             >
               {deleteAllMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

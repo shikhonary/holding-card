@@ -1,6 +1,5 @@
-import { useAuth } from "@/contexts/AuthContext";
 import { Navigate, Outlet, useNavigate } from "react-router-dom";
-import { Loader2, LogOut, List, PlusCircle } from "lucide-react";
+import { Loader2, List, PlusCircle } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import {
@@ -15,20 +14,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
 const DashboardLayout = () => {
-  const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!user) return <Navigate to="/auth" replace />;
-
-  const initials = user.email ? user.email.substring(0, 2).toUpperCase() : "U";
+  const initials = "U";
 
   return (
     <SidebarProvider>
@@ -53,7 +41,7 @@ const DashboardLayout = () => {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56 max-w-[calc(100vw-1rem)]">
                   <DropdownMenuLabel className="font-normal">
-                    <p className="truncate text-sm font-medium">{user.email}</p>
+                    <p className="truncate text-sm font-medium">ব্যবহারকারী</p>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => navigate("/holdings")}>
@@ -63,11 +51,6 @@ const DashboardLayout = () => {
                   <DropdownMenuItem onClick={() => navigate("/holdings/add")}>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     নতুন হোল্ডিং
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={signOut} className="text-destructive focus:text-destructive">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    লগ আউট
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

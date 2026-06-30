@@ -209,7 +209,7 @@ const HoldingCardView = () => {
   if (!holding) return null;
 
   return (
-    <div className="max-w-2xl mx-auto overflow-x-hidden px-3 sm:px-4 md:px-0">
+    <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
         <Button variant="ghost" size="sm" asChild className="shrink-0">
           <Link to="/holdings">
@@ -245,7 +245,8 @@ const HoldingCardView = () => {
         className="bengali-text mx-auto"
         style={{
           perspective: "1200px",
-          width: "3.3in",
+          width: "7.5in",
+          height: "5.2in",
           ...BENGALI_TEXT_STYLE,
         }}
       >

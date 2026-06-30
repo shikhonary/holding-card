@@ -1,8 +1,9 @@
 import { QRCodeSVG } from "qrcode.react";
-import gobLogo from "@/assets/gob-logo.jpg";
-import unionLogo from "@/assets/union-logo-new.jpg";
-import bdMap from "@/assets/bd-map-watermark.png";
+import gobLogo from "@/assets/bd-govt-seal.png";
+import unionLogo from "@/assets/union-logo.webp";
 import type { Tables } from "@/integrations/supabase/types";
+import frame from "@/assets/border.jpg";
+import emergency from "@/assets/emergency.png"
 
 type HoldingCardType = Tables<"holding_cards">;
 
@@ -12,206 +13,414 @@ const BENGALI_TEXT_STYLE = {
   lineHeight: 1.6,
 } as const;
 
-const FrontDetailRow = ({ label, value, color = "#000000", labelColor = "#008449", flushColon = false }: { label: string; value: string; color?: string; labelColor?: string; flushColon?: boolean }) => (
-  <div className="flex items-baseline" style={{ ...BENGALI_TEXT_STYLE, color }}>
-    {flushColon ? (
-      <span
-        style={{
-          display: "inline-flex",
-          fontSize: "16px",
-          fontWeight: 600,
-          height: "8px",
-          color: labelColor,
-          whiteSpace: "nowrap",
-          marginRight: "6px",
-          ...BENGALI_TEXT_STYLE,
-        }}
-      >
-        <span>{label}</span>
-        <span style={{ marginLeft: "6px" }}>ঃ</span>
-      </span>
-    ) : (
-      <>
-        <span
-          style={{
-            display: "inline-block",
-            fontSize: "14px",
-            fontWeight: 600,
-            height: "8px",
-            width: "75px",
-            textAlign: "left",
-            color: labelColor,
-            whiteSpace: "nowrap",
-            ...BENGALI_TEXT_STYLE,
-          }}
-        >
-          {label}
-        </span>
-        <span
-          style={{
-            fontSize: "14px",
-            fontWeight: 600,
-            height: "8px",
-            color: labelColor,
-            marginRight: "6px",
-            ...BENGALI_TEXT_STYLE,
-          }}
-        >
-          ঃ
-        </span>
-      </>
-    )}
-    <span
-      style={{
-        fontSize: "14px",
-        fontWeight: 700,
-        color: color,
-        height: "8px",
-        flex: 1,
-        whiteSpace: "nowrap",
-        ...BENGALI_TEXT_STYLE,
-      }}
-    >
-      {value}
-    </span>
-  </div>
-);
-
 export const CardFront = ({ holding, forExport = false }: { holding: HoldingCardType; forExport?: boolean }) => (
   <div
     className={`bengali-text overflow-hidden relative flex flex-col ${forExport ? "" : "rounded-sm"}`}
     style={{
-      width: "3.3in",
-      height: "2.05in",
+      width: "7.5in",
+      height: "5.2in",
       background: "#FDFDFD",
+      backgroundImage: `url(${frame})`,
+      backgroundSize: "100% 100%",
+      backgroundRepeat: "no-repeat",
       ...(forExport ? {} : { boxShadow: "0 1px 4px rgba(0,0,0,0.08)", border: "1px solid #ccc" }),
       ...BENGALI_TEXT_STYLE,
     }}
   >
-    <div className="flex flex-col h-full w-full p-2 relative" style={{ zIndex: 1, ...BENGALI_TEXT_STYLE }}>
-      <div className="relative">
-        <div className="absolute left-0 top-0 w-12 h-12 flex items-center justify-center" style={{ zIndex: 2 }}>
-          <img src={gobLogo} alt="সরকার" className="w-12 h-12 object-contain" />
+    <div
+      className="flex flex-col h-full w-full relative"
+      style={{ zIndex: 1, ...BENGALI_TEXT_STYLE, padding: "10px 16px 6px 16px" }}
+    >
+      {/* ===== TOP HEADER SECTION ===== */}
+      <div style={{ display: "flex", alignItems: "flex-start", position: "relative", minHeight: "70px" }}>
+        {/* Pourasava Logo - Left */}
+        <div style={{ flexShrink: 0, width: "100px", height: "100px", marginRight: "6px", marginLeft: "10px" }}>
+          <img
+            src={unionLogo}
+            alt="নরসিংদী পৌরসভা"
+            style={{ width: "100px", height: "100px", objectFit: "contain", borderRadius: "50%" }}
+          />
         </div>
-        <div className="absolute right-0 top-0 w-12 h-12 flex items-center justify-center" style={{ zIndex: 2 }}>
-          <img src={unionLogo} alt="ইউনিয়ন পরিষদ" className="w-12 h-12 object-contain" />
-        </div>
-        <div className="text-center px-8" style={{ position: "relative", zIndex: 2 }}>
-          <p
-            style={{
-              margin: 0,
-              lineHeight: 1,
-              fontSize: "10px",
-              color: "#000000",
-              fontWeight: "bold",
-              marginBottom: "3px",
-              ...BENGALI_TEXT_STYLE,
-            }}
-          >
-            গণপ্রজাতন্ত্রী বাংলাদেশ সরকার (স্থানীয় সরকার বিভাগ)
-          </p>
+
+        {/* Title - Center */}
+        <div style={{ flex: 1, textAlign: "center", paddingTop: "2px" }}>
           <h1
             style={{
               margin: 0,
-              lineHeight: 1,
-              fontSize: "18px",
+              lineHeight: 1.1,
+              fontSize: "60px",
               fontWeight: "bold",
-              marginTop: "-14px",
-              color: "#ef1e23",
+              letterSpacing: "4px",
+              marginTop: "-10px",
+              color: "#E41E26",
               ...BENGALI_TEXT_STYLE,
             }}
           >
-            ৪নং ফুলসূতি ইউনিয়ন পরিষদ
+            নরসিংদী পৌরসভা
           </h1>
           <p
             style={{
               margin: 0,
-              lineHeight: 0.6,
-              fontSize: "12px",
-              color: "#2e327b",
-              marginTop: "-14px",
+              lineHeight: 1,
+              fontSize: "20px",
+              color: "#E41E26",
               fontWeight: "bold",
-              letterSpacing: "0.5px",
-              textShadow: "0 0 1px rgba(181,32,14,0.3)",
+              letterSpacing: "1px",
+              marginTop: "-30px",
               ...BENGALI_TEXT_STYLE,
             }}
           >
-            উপজেলা ঃ নগরকান্দা, জেলা ঃ ফরিদপুর।
-          </p>
-          <p style={{ margin: 0, marginTop: "-9px", ...BENGALI_TEXT_STYLE }}>
-            <span
-              style={{
-                display: "inline-block",
-                fontSize: "13px",
-                fontWeight: "bold",
-                color: "#00894d",
-                border: "1px solid #db2b1e",
-                borderRadius: "4px",
-                padding: "0px 6px",
-                lineHeight: 0,
-                ...BENGALI_TEXT_STYLE,
-              }}
-            >
-              হোল্ডিং স্মার্ট কার্ড
-            </span>
+            নরসিংদী ।
           </p>
         </div>
-      </div>
 
-      <div className="relative flex-1" style={{ marginTop: "-12px", ...BENGALI_TEXT_STYLE }}>
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            zIndex: 0,
-            opacity: 0.2,
-            backgroundImage: `url(${bdMap})`,
-            backgroundRepeat: "no-repeat",
-            backgroundPosition: "center center",
-            backgroundSize: "auto 110%",
-          }}
-        />
-        <div className="space-y-2.5 pr-[74px] pb-[6px] relative" style={{ zIndex: 1 }}>
-          <FrontDetailRow label="নাম" value={holding.name} color="#000000" labelColor="#602c91" flushColon />
-          <FrontDetailRow label="হোল্ডিং নং" value={holding.holding_no} color="#000000" />
-          <FrontDetailRow label="ওয়ার্ড নং" value={holding.ward_no} color="#000000" />
-          <FrontDetailRow label="গ্রাম/মহল্লা" value={holding.village} color="#000000" />
-        </div>
-        <div className="absolute bottom-[2px] right-[2px]" style={{ zIndex: 2 }}>
-          <QRCodeSVG
-            value={[
-              "৪নং ফুলসূতি ইউনিয়ন পরিষদ",
-              `নাম: ${holding.name}`,
-              `হোল্ডিং নং: ${holding.holding_no}`,
-              `ওয়ার্ড নং: ${holding.ward_no}`,
-              `গ্রাম/মহল্লা: ${holding.village}`,
-            ].join("\n")}
-            size={90}
-            level="L"
-            fgColor="#000000"
-            bgColor="#ffffff"
+        {/* Government Seal - Right */}
+        <div style={{ flexShrink: 0, width: "100px", height: "100px", marginRight: "13px", }}>
+          <img
+            src={gobLogo}
+            alt="গণপ্রজাতন্ত্রী বাংলাদেশ সরকার"
+            style={{ width: "100px", height: "100px", objectFit: "contain" }}
           />
         </div>
       </div>
-      <div
-        style={{
-          marginLeft: "-8px",
-          marginRight: "-8px",
-          marginBottom: "-8px",
-          width: "calc(100% + 16px)",
-          textAlign: "center",
-          fontSize: "14px",
-          fontWeight: 700,
-          color: "#952f5f",
-          letterSpacing: "1px",
-          ...BENGALI_TEXT_STYLE,
-          lineHeight: 1.2,
-          marginTop: "2px",
-          paddingTop: "2px",
-          paddingBottom: "2px",
-        }}
-      >
-        * নিয়মিত ইউপি কর (ট্যাক্স) পরিশোধ করুন *
+
+      <div className="w-full flex">
+        <div className="w-4/6">
+          {/* ===== EMERGENCY SERVICES BAR ===== */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              color: "#1B6B3A",
+              borderRadius: "4px",
+              padding: "3px 10px",
+              borderBottom: "3px solid #912E5D",
+              marginTop: "4px",
+              ...BENGALI_TEXT_STYLE,
+            }}
+          >
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                whiteSpace: "nowrap",
+                marginRight: "14px",
+                backgroundColor: "#234697",
+                color: "white",
+                padding: "5px",
+                borderRadius: "10px",
+                ...BENGALI_TEXT_STYLE,
+              }}
+            >
+              জরুরি সেব ঃ
+            </span>
+            <div style={{ display: "flex", flex: 1, justifyContent: "space-between" }}>
+              {[
+                { label: "পৌরসভা", value: "০২৯৪-৬৩১৫৪" },
+                { label: "ফায়ার সার্ভিস", value: "০১৭৩০-০০২১৫৬" },
+                { label: "থানা", value: "০১৩২০-০৯১৩৮০" },
+                { label: "জরুরি বিদ্যুৎ", value: "০১৭৬৯-৪০১৬০০" },
+              ].map((item) => (
+                <div key={item.label} style={{ textAlign: "center", ...BENGALI_TEXT_STYLE }}>
+                  <div style={{ fontSize: "12px", fontWeight: 600, color: "black", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
+                    {item.label}
+                  </div>
+                  <div style={{ fontSize: "12px", color: "black", lineHeight: 1.2, letterSpacing: "0.3px", ...BENGALI_TEXT_STYLE }}>
+                    {item.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ===== MAIN CONTENT AREA ===== */}
+          <div className="relative flex-1" style={{ marginTop: "-14px", ...BENGALI_TEXT_STYLE }}>
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                zIndex: 0,
+                opacity: 0.2,
+                backgroundImage: `url(${unionLogo})`,
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "center center",
+                backgroundSize: "auto 80%",
+              }}
+            />
+            <div className="space-y-2.5 pr-[74px] pb-[6px] relative" style={{ zIndex: 1 }}>
+              {/* মালিকের নাম */}
+              <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, color: "#000000", marginTop: "0" }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: "25px",
+                    fontWeight: 600,
+                    width: "150px",
+                    color: "#343377",
+                    whiteSpace: "nowrap",
+                    marginRight: "6px",
+                    letterSpacing: "-0.5px",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  <span>মালিকের নাম</span>
+                  <span style={{ display: "inline-flex", alignItems: "center" }}>ঃ</span>
+                </span>
+                <span
+                  style={{
+                    fontSize: "25px",
+                    fontWeight: 700,
+                    color: "#000000",
+                    flex: 1,
+                    whiteSpace: "nowrap",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  {holding.name}
+                </span>
+              </div>
+
+              {/* পিতা/স্বামীর নাম */}
+              <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, color: "#000000", marginTop: "-18px" }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: "25px",
+                    fontWeight: 600,
+                    width: "150px",
+                    color: "#343377",
+                    whiteSpace: "nowrap",
+                    letterSpacing: "-1.8px",
+                    marginRight: "6px",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  <span>পিতা/স্বামীর নাম</span>
+                  <span style={{ display: "inline-flex", alignItems: "center" }}>ঃ</span>
+                </span>
+                <span
+                  style={{
+                    fontSize: "25px",
+                    fontWeight: 700,
+                    color: "#000000",
+                    flex: 1,
+                    whiteSpace: "nowrap",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  {holding.guardian_name}
+                </span>
+              </div>
+
+              {/* হোল্ডিং নং */}
+              <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, color: "#000000", marginTop: "-18px" }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: "25px",
+                    fontWeight: 600,
+                    width: "150px",
+                    color: "#343377",
+                    whiteSpace: "nowrap",
+                    marginRight: "6px",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  <span>হোল্ডিং নং</span>
+                  <span style={{ display: "inline-flex", alignItems: "center" }}>ঃ</span>
+                </span>
+                <span
+                  style={{
+                    fontSize: "25px",
+                    fontWeight: 700,
+                    color: "#000000",
+                    flex: 1,
+                    whiteSpace: "nowrap",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  {holding.holding_no}
+                </span>
+              </div>
+
+              {/* ওয়ার্ড নং */}
+              <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, color: "#000000", marginTop: "-18px" }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: "25px",
+                    fontWeight: 600,
+                    width: "150px",
+                    color: "#343377",
+                    whiteSpace: "nowrap",
+                    marginRight: "6px",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  <span>ওয়ার্ড নং</span>
+                  <span style={{ display: "inline-flex", alignItems: "center" }}>ঃ</span>
+                </span>
+                <span
+                  style={{
+                    fontSize: "25px",
+                    fontWeight: 700,
+                    color: "#000000",
+                    flex: 1,
+                    whiteSpace: "nowrap",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  {holding.ward_no}
+                </span>
+              </div>
+
+              {/* গ্রাম/মহল্লা */}
+              <div className="flex items-center" style={{ ...BENGALI_TEXT_STYLE, color: "#000000", marginTop: "-18px" }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: "25px",
+                    fontWeight: 600,
+                    width: "150px",
+                    color: "#343377",
+                    whiteSpace: "nowrap",
+                    marginRight: "6px",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  <span>গ্রাম/মহল্লা</span>
+                  <span style={{ display: "inline-flex", alignItems: "center" }}>ঃ</span>
+                </span>
+                <span
+                  style={{
+                    fontSize: "25px",
+                    fontWeight: 700,
+                    color: "#000000",
+                    flex: 1,
+                    whiteSpace: "nowrap",
+                    ...BENGALI_TEXT_STYLE,
+                  }}
+                >
+                  {holding.village}
+                </span>
+              </div>
+            </div>
+            <div className="absolute bottom-[-10px] right-[6px]" style={{ zIndex: 2 }}>
+              <QRCodeSVG
+                value={[
+                  "নরসিংদী পৌরসভা",
+                  `মালিকঃ ${holding.name}`,
+                  `পিতাঃ ${holding.guardian_name}`,
+                  `হোল্ডিং- ${holding.holding_no}`,
+                  `ওয়াড- ${holding.ward_no}`,
+                  `এলাকাঃ ${holding.village}`,
+                ].join("\n")}
+                size={90}
+                level="L"
+                fgColor="#000000"
+                bgColor="#ffffff"
+              />
+            </div>
+          </div>
+
+          {/* ===== BOTTOM SECTION ===== */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "flex-end",
+              justifyContent: "space-between",
+              marginTop: "auto",
+            }}
+          >
+            <div className="flex gap-x-5">
+              <img src={emergency} alt="Emergency" style={{ width: "50px", height: "60px" }} />
+              <div style={{ fontSize: "7.5px", fontWeight: 700, color: "#1B6B3A", marginTop: "1px", ...BENGALI_TEXT_STYLE }}>
+                জরুরি সেবা
+              </div>
+              <div
+                style={{
+                  fontSize: "22px",
+                  fontWeight: 900,
+                  color: "#D4202C",
+                  lineHeight: 1,
+                  marginTop: "-2px",
+                  fontFamily: "'SolaimanLipi', Arial, sans-serif",
+                }}
+              >
+                ৯৯৯
+              </div>
+            </div>
+            {/* Center: Footer Message */}
+            <div
+              style={{
+                flex: 1,
+                textAlign: "center",
+                fontSize: "11px",
+                fontWeight: 700,
+                color: "#8B3058",
+                ...BENGALI_TEXT_STYLE,
+                lineHeight: 1.3,
+                padding: "0 8px",
+                alignSelf: "flex-end",
+                paddingBottom: "2px",
+              }}
+            >
+              নিয়মিত পৌর কর পরিশোধ করুন, শহর পরিষ্কার-পরিচ্ছন্ন রাখুন ও সেবা নিন।
+            </div>
+
+            {/* Right: Signature & Administrator */}
+            {/* <div
+              style={{
+                flexShrink: 0,
+                textAlign: "center",
+                width: "150px",
+                ...BENGALI_TEXT_STYLE,
+              }}
+            >
+              <svg width="80" height="24" viewBox="0 0 80 24" style={{ display: "block", margin: "0 auto 2px" }}>
+                <path
+                  d="M5 18 C12 6, 20 2, 30 10 C38 17, 42 5, 48 8 C54 12, 60 6, 72 5"
+                  stroke="#1A1A6E"
+                  strokeWidth="1.5"
+                  fill="none"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M35 10 C37 16, 42 18, 44 12"
+                  stroke="#1A1A6E"
+                  strokeWidth="1"
+                  fill="none"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <div style={{ fontSize: "9.5px", fontWeight: 700, color: "#000", lineHeight: 1.3, ...BENGALI_TEXT_STYLE }}>
+                মোছাঃ নাদিরা আখতার
+              </div>
+              <div style={{ fontSize: "9.5px", fontWeight: 700, color: "#000", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
+                প্রশাসক
+              </div>
+              <div style={{ fontSize: "9.5px", fontWeight: 700, color: "#000", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
+                নরসিংদী পৌরসভা
+              </div>
+              <div style={{ fontSize: "9.5px", fontWeight: 600, color: "#000", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
+                নরসিংদী ।
+              </div>
+            </div> */}
+          </div>
+        </div>
+        <div className="w-2/6">
+        </div>
       </div>
+
     </div>
   </div>
 );
