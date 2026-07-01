@@ -287,8 +287,8 @@ const CardBack = () => (
   <div
     className="rounded-sm overflow-hidden"
     style={{
-      width: "3.3in",
-      height: "2.05in",
+      width: "7.5in",
+      height: "5.2in",
       border: "1px solid #ccc",
     }}
   >

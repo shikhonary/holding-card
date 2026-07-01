@@ -99,8 +99,8 @@ export const useDownloadAllCards = () => {
       await preloadImages();
 
       const zip = new JSZip();
-      const cardW = 3.3 * 25.4; // mm
-      const cardH = 2.05 * 25.4; // mm
+      const cardW = 7.5 * 25.4; // mm
+      const cardH = 5.2 * 25.4; // mm
 
       for (let i = 0; i < holdings.length; i++) {
         setProgress({ current: i + 1, total: holdings.length });

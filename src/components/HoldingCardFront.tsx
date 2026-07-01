@@ -4,6 +4,7 @@ import unionLogo from "@/assets/union-logo.webp";
 import type { Tables } from "@/integrations/supabase/types";
 import frame from "@/assets/border.jpg";
 import emergency from "@/assets/emergency.png"
+import signature from "@/assets/signature.jpeg"
 
 type HoldingCardType = Tables<"holding_cards">;
 
@@ -48,9 +49,9 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
             style={{
               margin: 0,
               lineHeight: 1.1,
-              fontSize: "60px",
+              fontSize: "65px",
               fontWeight: "bold",
-              letterSpacing: "4px",
+              letterSpacing: "2px",
               marginTop: "-10px",
               color: "#E41E26",
               ...BENGALI_TEXT_STYLE,
@@ -112,20 +113,20 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
                 ...BENGALI_TEXT_STYLE,
               }}
             >
-              জরুরি সেব ঃ
+              জরুরী সেবাঃ
             </span>
             <div style={{ display: "flex", flex: 1, justifyContent: "space-between" }}>
               {[
                 { label: "পৌরসভা", value: "০২৯৪-৬৩১৫৪" },
                 { label: "ফায়ার সার্ভিস", value: "০১৭৩০-০০২১৫৬" },
                 { label: "থানা", value: "০১৩২০-০৯১৩৮০" },
-                { label: "জরুরি বিদ্যুৎ", value: "০১৭৬৯-৪০১৬০০" },
+                { label: "জরুরী বিদ্যুৎ", value: "০১৭৬৯-৪০১৬০০" },
               ].map((item) => (
                 <div key={item.label} style={{ textAlign: "center", ...BENGALI_TEXT_STYLE }}>
-                  <div style={{ fontSize: "12px", fontWeight: 600, color: "black", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
+                  <div style={{ fontSize: "14px", fontWeight: 600, color: "black", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
                     {item.label}
                   </div>
-                  <div style={{ fontSize: "12px", color: "black", lineHeight: 1.2, letterSpacing: "0.3px", ...BENGALI_TEXT_STYLE }}>
+                  <div style={{ fontSize: "12px", color: "black", fontWeight: 600, lineHeight: 1.2, letterSpacing: "0.3px", ...BENGALI_TEXT_STYLE }}>
                     {item.value}
                   </div>
                 </div>
@@ -134,7 +135,7 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
           </div>
 
           {/* ===== MAIN CONTENT AREA ===== */}
-          <div className="relative flex-1" style={{ marginTop: "-14px", ...BENGALI_TEXT_STYLE }}>
+          <div className="relative flex-1" style={{ marginTop: "-2px", marginLeft: "10px", ...BENGALI_TEXT_STYLE }}>
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
@@ -143,7 +144,9 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
                 backgroundImage: `url(${unionLogo})`,
                 backgroundRepeat: "no-repeat",
                 backgroundPosition: "center center",
-                backgroundSize: "auto 80%",
+                backgroundSize: "auto 112%",
+                marginLeft: "180px",
+                marginTop: "20px"
               }}
             />
             <div className="space-y-2.5 pr-[74px] pb-[6px] relative" style={{ zIndex: 1 }}>
@@ -314,22 +317,6 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
                 </span>
               </div>
             </div>
-            <div className="absolute bottom-[-10px] right-[6px]" style={{ zIndex: 2 }}>
-              <QRCodeSVG
-                value={[
-                  "নরসিংদী পৌরসভা",
-                  `মালিকঃ ${holding.name}`,
-                  `পিতাঃ ${holding.guardian_name}`,
-                  `হোল্ডিং- ${holding.holding_no}`,
-                  `ওয়াড- ${holding.ward_no}`,
-                  `এলাকাঃ ${holding.village}`,
-                ].join("\n")}
-                size={90}
-                level="L"
-                fgColor="#000000"
-                bgColor="#ffffff"
-              />
-            </div>
           </div>
 
           {/* ===== BOTTOM SECTION ===== */}
@@ -339,85 +326,111 @@ export const CardFront = ({ holding, forExport = false }: { holding: HoldingCard
               alignItems: "flex-end",
               justifyContent: "space-between",
               marginTop: "auto",
+              marginLeft: "10px"
             }}
           >
             <div className="flex gap-x-5">
               <img src={emergency} alt="Emergency" style={{ width: "50px", height: "60px" }} />
-              <div style={{ fontSize: "7.5px", fontWeight: 700, color: "#1B6B3A", marginTop: "1px", ...BENGALI_TEXT_STYLE }}>
-                জরুরি সেবা
-              </div>
-              <div
-                style={{
-                  fontSize: "22px",
-                  fontWeight: 900,
-                  color: "#D4202C",
+              <div style={{ marginTop: "1px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", ...BENGALI_TEXT_STYLE }}>
+                <p style={{
+                  fontSize: "16px",
+                  fontWeight: 700,
                   lineHeight: 1,
-                  marginTop: "-2px",
+                  marginTop: "1px",
                   fontFamily: "'SolaimanLipi', Arial, sans-serif",
-                }}
-              >
-                ৯৯৯
+                  letterSpacing: "-0.5px"
+                }}>
+                  জরুরি সেবা
+                </p>
+                <p
+                  style={{
+                    fontSize: "28px",
+                    fontWeight: 900,
+                    color: "#D4202C",
+                    lineHeight: 1,
+                    marginTop: "-10px",
+                    fontFamily: "'SolaimanLipi', Arial, sans-serif",
+                    letterSpacing: "3px"
+                  }}
+                >
+                  ৯৯৯
+                </p>
               </div>
+
             </div>
             {/* Center: Footer Message */}
-            <div
-              style={{
-                flex: 1,
-                textAlign: "center",
-                fontSize: "11px",
-                fontWeight: 700,
-                color: "#8B3058",
-                ...BENGALI_TEXT_STYLE,
-                lineHeight: 1.3,
-                padding: "0 8px",
-                alignSelf: "flex-end",
-                paddingBottom: "2px",
-              }}
-            >
-              নিয়মিত পৌর কর পরিশোধ করুন, শহর পরিষ্কার-পরিচ্ছন্ন রাখুন ও সেবা নিন।
-            </div>
 
             {/* Right: Signature & Administrator */}
-            {/* <div
-              style={{
-                flexShrink: 0,
-                textAlign: "center",
-                width: "150px",
-                ...BENGALI_TEXT_STYLE,
-              }}
-            >
-              <svg width="80" height="24" viewBox="0 0 80 24" style={{ display: "block", margin: "0 auto 2px" }}>
-                <path
-                  d="M5 18 C12 6, 20 2, 30 10 C38 17, 42 5, 48 8 C54 12, 60 6, 72 5"
-                  stroke="#1A1A6E"
-                  strokeWidth="1.5"
-                  fill="none"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M35 10 C37 16, 42 18, 44 12"
-                  stroke="#1A1A6E"
-                  strokeWidth="1"
-                  fill="none"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div style={{ fontSize: "9.5px", fontWeight: 700, color: "#000", lineHeight: 1.3, ...BENGALI_TEXT_STYLE }}>
-                মোছাঃ নাদিরা আখতার
-              </div>
-              <div style={{ fontSize: "9.5px", fontWeight: 700, color: "#000", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
-                প্রশাসক
-              </div>
-              <div style={{ fontSize: "9.5px", fontWeight: 700, color: "#000", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
-                নরসিংদী পৌরসভা
-              </div>
-              <div style={{ fontSize: "9.5px", fontWeight: 600, color: "#000", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
-                নরসিংদী ।
-              </div>
-            </div> */}
+
+          </div>
+          <div
+            style={{
+              flex: 1,
+              fontSize: "14px",
+              fontWeight: 700,
+              color: "#8B3058",
+              ...BENGALI_TEXT_STYLE,
+              lineHeight: 1.3,
+              paddingBottom: "2px",
+              marginLeft: "10px",
+              marginTop: "10px"
+            }}
+          >
+            নিয়মিত পৌর কর পরিশোধ করুন, শহর পরিষ্কার-পরিচ্ছন্ন রাখুন ও সেবা নিন।
           </div>
         </div>
-        <div className="w-2/6">
+
+        <div className="w-2/6 flex flex-col items-center justify-between">
+          <div className="mt-10" style={{ zIndex: 2 }}>
+            <QRCodeSVG
+              value={[
+                "নরসিংদী পৌরসভা",
+                `মালিকঃ ${holding.name}`,
+                `পিতাঃ ${holding.guardian_name}`,
+                `হোল্ডিং- ${holding.holding_no}`,
+                `ওয়াড- ${holding.ward_no}`,
+                `এলাকাঃ ${holding.village}`,
+              ].join("\n")}
+              size={150}
+              level="L"
+              fgColor="#000000"
+              bgColor="#ffffff"
+            />
+          </div>
+          <div
+            style={{
+              flexShrink: 0,
+              textAlign: "center",
+              width: "150px",
+              marginBottom: "6px",
+              ...BENGALI_TEXT_STYLE,
+            }}
+          >
+            <img
+              src={signature}
+              alt="স্বাক্ষর"
+              style={{
+                display: "block",
+                margin: "0 auto 2px",
+                height: "35px",
+                width: "auto",
+                objectFit: "contain",
+                mixBlendMode: "multiply",
+              }}
+            />
+            <div style={{ fontSize: "14px", fontWeight: 700, color: "#000", lineHeight: 1.3, ...BENGALI_TEXT_STYLE }}>
+              মোছাঃ নাদিরা আখতার
+            </div>
+            <div style={{ fontSize: "14px", fontWeight: 700, color: "#000", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
+              প্রশাসক
+            </div>
+            <div style={{ fontSize: "12px", fontWeight: 700, color: "#000", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
+              নরসিংদী পৌরসভা
+            </div>
+            <div style={{ fontSize: "12px", fontWeight: 600, color: "#000", lineHeight: 1.2, ...BENGALI_TEXT_STYLE }}>
+              নরসিংদী ।
+            </div>
+          </div>
         </div>
       </div>
 
